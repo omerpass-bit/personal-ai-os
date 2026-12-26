@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Personal AI OS</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <div class="brand">
+          <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Menüyü aç" aria-expanded="false" aria-controls="sidebar">
+            <span></span><span></span><span></span>
+          </button>
+          <div>
+            <p class="eyebrow">YEREL</p>
+            <h1>Personal AI OS</h1>
+          </div>
+        </div>
+        <span id="status" class="status" data-state="checking">Ollama kontrol ediliyor</span>
+      </header>
+
+      <button id="menu-backdrop" class="menu-backdrop" type="button" aria-label="Menüyü kapat" hidden></button>
+      <aside id="sidebar" class="sidebar" aria-label="Ana menü" hidden>
+        <div class="sidebar-header">
+          <h2>Menü</h2>
+          <button id="menu-close" class="secondary-button" type="button">Kapat</button>
+        </div>
+        <button id="new-chat" class="new-chat" type="button">+ Yeni sohbet</button>
+        <div class="model-controls">
+          <label for="model">Kullanılacak model</label>
+          <select id="model" disabled>
+            <option>Modeller yükleniyor...</option>
+          </select>
+        </div>
+        <section class="model-manager" aria-label="Model yükleme">
+          <h3>Model ekle</h3>
+          <form id="pull-form">
+            <input id="model-name" name="model" type="text" placeholder="Örn. qwen2.5:0.5b" required>
+            <button id="pull" type="submit">Model yükle</button>
+          </form>
+          <p id="pull-status" role="status">Yüklü modeller otomatik listelenir.</p>
+        </section>
+      </aside>
+
+      <section id="messages" class="messages" aria-live="polite">
+        <article class="message assistant">
+          <strong>Assistant</strong>
+          <p>Merhaba. Bir model seçip sohbet etmeye başlayabilirsin.</p>
+        </article>
+      </section>
+
+      <form id="chat-form">
+        <textarea id="prompt" name="prompt" rows="3" placeholder="Bir şey yaz..." required></textarea>
+        <button id="send" type="submit">Gönder</button>
+      </form>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
