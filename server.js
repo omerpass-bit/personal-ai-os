@@ -8,6 +8,15 @@ const publicDir = path.join(__dirname, "public");
 const port = Number(process.env.PORT || 3000);
 const ollamaHost = (process.env.OLLAMA_HOST || "http://127.0.0.1:11434").replace(/\/$/, "");
 const minimumPullSpace = 1024 ** 3;
+const conciseSystemPrompt = [
+  "You are a concise, helpful assistant.",
+  "Reply in the same language as the user.",
+  "Keep greetings and acknowledgements to one short sentence.",
+  "Answer straightforward questions directly in 1-3 sentences.",
+  "Give longer explanations only when requested or needed.",
+  "Avoid unnecessary recaps, lists, and follow-up questions.",
+  "Do not omit important information or safety guidance.",
+].join(" ");
 
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
@@ -43,6 +52,30 @@ async function readJson(req) {
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
+export function prepareChatMessages(messages) {
+  return [
+    { role: "system", content: conciseSystemPrompt },
+    ...messages,
+  ];
+}
+
+export function simpleGreetingReply(messages) {
+  const latestUserMessage = [...messages].reverse().find((message) => message.role === "user");
+  if (typeof latestUserMessage?.content !== "string") return null;
+
+  const greeting = latestUserMessage.content.trim();
+  if (/^(?:selam(?:lar)?|merhaba|günaydın|iyi günler|iyi akşamlar|iyi geceler)[!.?,…\s]*$/iu.test(greeting)) {
+    return "Merhaba! Nasıl yardımcı olabilirim?";
+  }
+  if (/^(?:hi|hey|hello|good morning|good afternoon|good evening)[!.?,…\s]*$/iu.test(greeting)) {
+    return "Hi! How can I help?";
+  }
+  if (/^hola[!.?,…\s]*$/iu.test(greeting)) {
+    return "¡Hola! ¿En qué puedo ayudarte?";
+  }
+  return null;
 }
 
 async function streamOllama(pathname, body, res) {
@@ -91,10 +124,21 @@ export async function handleChat(req, res) {
     return;
   }
 
+  const greeting = simpleGreetingReply(body.messages);
+  if (greeting) {
+    res.writeHead(200, {
+      "content-type": "application/x-ndjson; charset=utf-8",
+      "cache-control": "no-cache",
+    });
+    res.end(`${JSON.stringify({ message: { role: "assistant", content: greeting }, done: true })}\n`);
+    return;
+  }
+
   await streamOllama("/api/chat", {
     model: body.model || "llama3.2:1b",
-    messages: body.messages,
+    messages: prepareChatMessages(body.messages),
     stream: true,
+    options: { num_predict: 192, temperature: 0.4, repeat_penalty: 1.15 },
   }, res);
 }
 

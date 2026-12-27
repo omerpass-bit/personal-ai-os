@@ -1,3 +1,10 @@
+import {
+  conversationTitle,
+  filterConversations,
+  readConversations,
+  saveConversation,
+} from "./conversation-store.js";
+
 const form = document.querySelector("#chat-form");
 const prompt = document.querySelector("#prompt");
 const messages = document.querySelector("#messages");
@@ -13,8 +20,14 @@ const menuClose = document.querySelector("#menu-close");
 const sidebar = document.querySelector("#sidebar");
 const menuBackdrop = document.querySelector("#menu-backdrop");
 const newChat = document.querySelector("#new-chat");
+const conversationSearch = document.querySelector("#conversation-search");
+const conversationList = document.querySelector("#conversation-list");
+const historyStatus = document.querySelector("#history-status");
 const history = [];
 let canPullModels = false;
+let conversations = [];
+let activeConversationId = null;
+let historyStorageReady = true;
 
 function setMenuOpen(open) {
   sidebar.hidden = !open;
@@ -40,6 +53,87 @@ function addMessage(role, text) {
   messages.scrollTop = messages.scrollHeight;
   return body;
 }
+
+function renderConversations() {
+  const visible = filterConversations(conversations, conversationSearch.value);
+  conversationList.replaceChildren();
+  if (!visible.length) {
+    const empty = document.createElement("p");
+    empty.className = "conversation-empty";
+    empty.textContent = conversationSearch.value.trim()
+      ? "Eşleşen sohbet bulunamadı."
+      : "Henüz kayıtlı sohbet yok.";
+    conversationList.append(empty);
+    return;
+  }
+
+  for (const conversation of visible) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "conversation-item";
+    item.setAttribute("aria-current", String(conversation.id === activeConversationId));
+    const title = document.createElement("span");
+    title.textContent = conversation.title;
+    const updated = document.createElement("small");
+    updated.textContent = new Date(conversation.updatedAt).toLocaleString("tr-TR", {
+      dateStyle: "short",
+      timeStyle: "short",
+    });
+    item.append(title, updated);
+    item.addEventListener("click", () => openConversation(conversation.id));
+    conversationList.append(item);
+  }
+}
+
+function persistActiveConversation() {
+  if (!history.length) return;
+  if (!historyStorageReady) {
+    historyStatus.textContent = "Geçmiş okunamadığı için sohbet kaydedilemiyor.";
+    historyStatus.dataset.state = "error";
+    return;
+  }
+
+  activeConversationId ||= crypto.randomUUID();
+  const existing = conversations.find((item) => item.id === activeConversationId);
+  const conversation = {
+    id: activeConversationId,
+    title: existing?.title || conversationTitle(history),
+    updatedAt: new Date().toISOString(),
+    messages: history.map((message) => ({ ...message })),
+  };
+
+  try {
+    conversations = saveConversation(window.localStorage, conversations, conversation);
+    historyStatus.textContent = "Sohbetler bu tarayıcıda yerel olarak saklanır.";
+    historyStatus.dataset.state = "ready";
+    renderConversations();
+  } catch (error) {
+    historyStatus.textContent = `Sohbet kaydedilemedi: ${error.message}`;
+    historyStatus.dataset.state = "error";
+  }
+}
+
+function openConversation(id) {
+  const conversation = conversations.find((item) => item.id === id);
+  if (!conversation) return;
+
+  activeConversationId = conversation.id;
+  history.splice(0, history.length, ...conversation.messages.map((message) => ({ ...message })));
+  messages.replaceChildren();
+  for (const message of history) addMessage(message.role, message.content);
+  renderConversations();
+  setMenuOpen(false);
+}
+
+try {
+  conversations = readConversations(window.localStorage)
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+} catch (error) {
+  historyStorageReady = false;
+  historyStatus.textContent = `Sohbet geçmişi okunamadı: ${error.message}`;
+  historyStatus.dataset.state = "error";
+}
+renderConversations();
 
 async function loadModels(preferredModel) {
   try {
@@ -91,14 +185,17 @@ modelSelect.addEventListener("change", () => {
 menuToggle.addEventListener("click", () => setMenuOpen(sidebar.hidden));
 menuClose.addEventListener("click", () => setMenuOpen(false));
 menuBackdrop.addEventListener("click", () => setMenuOpen(false));
+conversationSearch.addEventListener("input", renderConversations);
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !sidebar.hidden) setMenuOpen(false);
 });
 
 newChat.addEventListener("click", () => {
+  activeConversationId = null;
   history.length = 0;
   messages.replaceChildren();
   addMessage("assistant", "Merhaba. Bir model seçip sohbet etmeye başlayabilirsin.");
+  renderConversations();
   setMenuOpen(false);
   prompt.focus();
 });
@@ -169,6 +266,7 @@ form.addEventListener("submit", async (event) => {
 
   addMessage("user", text);
   history.push({ role: "user", content: text });
+  persistActiveConversation();
   const assistantBody = addMessage("assistant", "");
 
   try {
@@ -212,6 +310,7 @@ form.addEventListener("submit", async (event) => {
     }
 
     history.push({ role: "assistant", content: assistantBody.textContent });
+    persistActiveConversation();
   } catch (error) {
     assistantBody.textContent = `Bağlantı hatası: ${error.message}`;
     status.textContent = "Ollama çevrimdışı";

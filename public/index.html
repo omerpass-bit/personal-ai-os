@@ -28,6 +28,12 @@
           <button id="menu-close" class="secondary-button" type="button">Kapat</button>
         </div>
         <button id="new-chat" class="new-chat" type="button">+ Yeni sohbet</button>
+        <section class="conversation-history" aria-label="Sohbet geçmişi">
+          <label for="conversation-search">Geçmişte ara</label>
+          <input id="conversation-search" type="search" placeholder="Sohbetlerde ara...">
+          <div id="conversation-list" class="conversation-list"></div>
+          <p id="history-status" role="status">Sohbetler bu tarayıcıda yerel olarak saklanır.</p>
+        </section>
         <div class="model-controls">
           <label for="model">Kullanılacak model</label>
           <select id="model" disabled>

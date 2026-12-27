@@ -1,36 +1,51 @@
 # Personal AI OS
 
-A local-first chat interface powered by Ollama. The application runs on your
-machine and keeps conversations out of hosted AI APIs.
+Ollama-powered local chat app. Prompts go to your local Ollama server, not a
+hosted AI API.
 
-## Requirements
+## Run on your computer
 
-- Node.js 20 or newer
-- [Ollama](https://ollama.com/)
-- A local model, for example `llama3.2:1b`
+Requirements: Node.js 20+, [Ollama](https://ollama.com/), and 8 GB RAM
+recommended for the Qwen 2.5 3B model.
 
-## Start
+1. Clone this repository and enter the project directory:
 
-```bash
-npm start
-```
+   ```bash
+   git clone https://github.com/omerpass-bit/personal-ai-os.git
+   cd personal-ai-os
+   ```
 
-Ollama API'si `http://127.0.0.1:11434` adresinde çalışmalıdır. Bu ortamda model
-olarak TinyLlama 1.1B Q4 (Ollama adıyla `llama3.2:1b`) yapılandırılmıştır:
+2. In a terminal, download a capable multilingual model:
 
-```bash
-docker exec personal-ai-ollama ollama list
-```
+   ```bash
+   ollama pull qwen2.5:3b
+   ```
 
-Open `http://localhost:3000`.
+3. In the project directory, start the app:
 
-The web UI lists installed Ollama models, remembers the selected model, and
-uses it automatically for chats. Use the model field to install another Ollama
-model (for example, `qwen2.5:0.5b`). Pulling is blocked when less than 1 GB of
-disk space is available.
+   ```bash
+   npm start
+   ```
 
-Set `OLLAMA_HOST` to use a different Ollama endpoint or `PORT` to use a
-different web port.
+4. Open <http://localhost:3000>. Select **qwen2.5:3b** from the hamburger
+   menu's model selector.
+
+Keep Ollama running while using the app. Its API must be available at
+`http://127.0.0.1:11434`; set `OLLAMA_HOST` to use another endpoint or `PORT`
+to change the web port.
+
+## Features
+
+- Lists installed Ollama models, remembers the selected model, and streams
+  replies.
+- Can pull models from the menu when at least 1 GB of disk space is available.
+- Saves searchable conversation history in this browser's local storage.
+- Keeps replies concise by default and responds in the user's language.
+
+The 1.1B TinyLlama Q4 weights are also available as a
+[GitHub Release asset](https://github.com/omerpass-bit/personal-ai-os/releases/tag/model-tinyllama-q4-v1).
+This small model is useful for low-resource devices, but its answer quality is
+limited; it is not Llama 3.2.
 
 ## Test
 

@@ -76,6 +76,27 @@ header, form {
 .secondary-button { height: 36px; padding: 0 12px; background: #202733; color: #e4e9f0; }
 .new-chat { width: 100%; margin-bottom: 22px; }
 
+.conversation-history { margin-bottom: 24px; }
+.conversation-history > label { display: block; margin-bottom: 8px; color: #adb5c2; font-size: 12px; }
+.conversation-history input { width: 100%; }
+.conversation-list { display: grid; gap: 6px; max-height: 34vh; overflow-y: auto; margin-top: 10px; }
+.conversation-item {
+  height: auto;
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid #242a34;
+  background: #11151d;
+  color: #e7ebf1;
+  text-align: left;
+}
+
+.conversation-item:hover, .conversation-item[aria-current="true"] { border-color: #557baf; background: #17283f; }
+.conversation-item small { color: #9ba5b4; font-weight: 400; }
+.conversation-empty { margin: 8px 0; color: #9ba5b4; font-size: 12px; }
+#history-status { margin: 8px 0 0; color: #9ba5b4; font-size: 12px; }
+#history-status[data-state="error"] { color: #f29a9a; }
+
 .model-controls { display: grid; gap: 8px; margin-bottom: 18px; }
 .model-controls label { color: #adb5c2; font-size: 12px; }
 .model-controls select { width: 100%; }
